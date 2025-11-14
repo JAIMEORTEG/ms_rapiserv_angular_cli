@@ -1,0 +1,115 @@
+<div class="profile-container">
+  <header class="header">
+    <div class="header-content">
+      <h1 class="logo">🍽️ RapiServ</h1>
+      <nav class="nav">
+        <a routerLink="/home" class="nav-link">Menú</a>
+        <a routerLink="/cart" class="nav-link">Carrito</a>
+        <button type="button" (click)="logout()" class="btn-logout">Cerrar Sesión</button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="profile-content">
+    <div class="profile-section">
+      <div class="profile-card">
+        <h2>Mi Perfil</h2>
+        @if (user()) {
+          <div class="profile-info">
+            <div class="info-row">
+              <span class="label">Nombre:</span>
+              <span class="value">{{ user()!.nombre }}</span>
+            </div>
+            <div class="info-row">
+              <span class="label">Email:</span>
+              <span class="value">{{ user()!.email }}</span>
+            </div>
+              @if (user()!.status) {
+                <div class="info-row">
+                  <span class="label">Teléfono:</span>
+                  <span class="value">{{ user()!.status }}</span>
+                </div>
+              }
+          </div>
+        }
+      </div>
+    </div>
+
+    <div class="orders-section">
+      <h2>Mis Pedidos</h2>
+      @if (loading()) {
+        <div class="loading-container">
+          <div class="spinner"></div>
+          <p>Cargando pedidos...</p>
+        </div>
+      } @else if (errorMessage()) {
+        <div class="error-container">
+          <p>{{ errorMessage() }}</p>
+        </div>
+      } @else if (orders().length === 0) {
+        <div class="empty-container">
+          <p>No tienes pedidos aún</p>
+          <a routerLink="/home" class="btn btn-primary">Ver Menú</a>
+        </div>
+      } @else {
+        <div class="orders-list">
+          @for (order of orders(); track order.id) {
+            <div class="order-card">
+              <div class="order-header">
+                <div>
+                  <h3>Pedido #{{ order.id }}</h3>
+                  <p class="order-date">{{ formatDate(order.fechaCreacion) }}</p>
+                  <p class="order-mesa">Mesa: {{ order.mesa }}</p>
+                </div>
+                <div class="order-status">
+                  <span class="status-badge" [style.background-color]="getStatusColor(order.estado)">
+                    {{ order.estado }}
+                  </span>
+                </div>
+              </div>
+              <div class="order-items">
+                @for (producto of order.productos; track producto.id) {
+                  <div class="order-item">
+                    <span>{{ producto.nombre }} × {{ producto.cantidad || 1 }}</span>
+                    <span>{{ formatPrice(producto.precio) }}</span>
+                  </div>
+                }
+              </div>
+              <div class="order-footer">
+                <div class="order-summary">
+                  <div class="summary-row">
+                    <span>Subtotal:</span>
+                    <span>{{ formatNumber(order.subtotal) }}</span>
+                  </div>
+                  @if (order.impuesto > 0) {
+                    <div class="summary-row">
+                      <span>Impuesto:</span>
+                      <span>{{ formatNumber(order.impuesto) }}</span>
+                    </div>
+                  }
+                  @if (order.descuento > 0) {
+                    <div class="summary-row">
+                      <span>Descuento:</span>
+                      <span>{{ formatNumber(order.descuento) }}</span>
+                    </div>
+                  }
+                  @if (order.propina > 0) {
+                    <div class="summary-row">
+                      <span>Propina:</span>
+                      <span>{{ formatNumber(order.propina) }}</span>
+                    </div>
+                  }
+                </div>
+                <div class="order-total">
+                  <span>Total:</span>
+                  <span class="total-value">{{ formatNumber(order.total) }}</span>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  </div>
+</div>
+

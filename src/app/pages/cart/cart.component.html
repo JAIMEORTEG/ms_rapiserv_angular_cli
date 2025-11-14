@@ -1,0 +1,185 @@
+<div class="cart-container">
+  <header class="header">
+    <div class="header-content">
+      <h1 class="logo">🍽️ RapiServ</h1>
+      <nav class="nav">
+        <a routerLink="/home" class="nav-link">Menú</a>
+        <a routerLink="/profile" class="nav-link">Perfil</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="cart-content">
+    @if (cartItems().length === 0) {
+      <div class="empty-cart">
+        <div class="empty-icon">🛒</div>
+        <h2>Tu carrito está vacío</h2>
+        <p>Agrega productos desde el menú</p>
+        <a routerLink="/home" class="btn btn-primary">Ver Menú</a>
+      </div>
+    } @else {
+      <div class="cart-layout">
+        <div class="cart-items-section">
+          <div class="cart-header-section">
+            <h2>Productos en tu carrito</h2>
+            <button type="button" (click)="clearCart()" class="btn-clear">Limpiar</button>
+          </div>
+
+          <div class="cart-items">
+            @for (item of cartItems(); track item.product.id) {
+              <div class="cart-item">
+                <div class="item-info">
+                  <h3 class="item-name">{{ item.product.nombre }}</h3>
+                  <p class="item-description">{{ item.product.descripcion }}</p>
+                  <span class="price">Precio: {{ formatPrice(item.product.precio) }}</span>
+                </div>
+
+                <div class="item-controls">
+                  <div class="quantity-controls">
+                    <button type="button" class="qty-btn" (click)="updateQuantity(item.product.id, item.quantity - 1)" [disabled]="item.quantity <= 1">−</button>
+                    <span class="quantity">{{ item.quantity }}</span>
+                    <button type="button" class="qty-btn" (click)="updateQuantity(item.product.id, item.quantity + 1)">+</button>
+                  </div>
+                  <div class="item-subtotal">
+                    <span class="subtotal-value">{{ formatPrice(item.product.precio) }} × {{ item.quantity }} = {{ formatPrice(getItemSubtotal(item).toString()) }}</span>
+                  </div>
+                  <button type="button" class="btn-remove" (click)="removeItem(item.product.id)">🗑️</button>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+
+        <div class="cart-summary">
+          <div class="summary-card">
+            <h2>Resumen del Pedido</h2>
+            
+            <div class="order-info">
+              <div class="form-group">
+                <label for="mesa">Mesa</label>
+                <input
+                  type="number"
+                  id="mesa"
+                  [value]="mesa()"
+                  (input)="mesa.set(+$any($event.target).value)"
+                  min="1"
+                  class="form-input"
+                />
+              </div>
+              <div class="form-group">
+                <label for="cliente">Cliente *</label>
+                <input
+                  type="text"
+                  id="cliente"
+                  [value]="cliente()"
+                  (input)="cliente.set($any($event.target).value)"
+                  placeholder="Nombre del cliente"
+                  disabled
+                  class="form-input"
+                />
+              </div>
+            </div>
+            
+            <div class="payment-method">
+              <h3>Método de Pago</h3>
+              <div class="payment-options">
+                <button
+                  type="button"
+                  class="payment-btn"
+                  [class.active]="paymentMethod() === 'CASH'"
+                  (click)="paymentMethod.set('CASH')"
+                >
+                  💵 Efectivo
+                </button>
+                <button
+                  type="button"
+                  class="payment-btn"
+                  [class.active]="paymentMethod() === 'DIGITAL'"
+                  (click)="paymentMethod.set('DIGITAL')"
+                >
+                  💳 Digital
+                </button>
+              </div>
+            </div>
+
+            <div class="order-adjustments">
+              <div class="form-group">
+                <label for="descuento">Descuento (COP)</label>
+                <input
+                  type="number"
+                  id="descuento"
+                  [value]="cartDiscount()"
+                  (input)="cartDiscount.set(+$any($event.target).value || 0); loadCart()"
+                  min="0"
+                  step="100"
+                  class="form-input"
+                />
+              </div>
+              <div class="form-group">
+                <label for="propina">Propina (COP)</label>
+                <input
+                  type="number"
+                  id="propina"
+                  [value]="cartTip()"
+                  (input)="cartTip.set(+$any($event.target).value || 0); loadCart()"
+                  min="0"
+                  step="100"
+                  class="form-input"
+                />
+              </div>
+            </div>
+
+            <div class="summary-details">
+              <div class="summary-row">
+                <span>Cantidad de items:</span>
+                <span>{{ cartItemCount() }}</span>
+              </div>
+              <div class="summary-row">
+                <span>Subtotal:</span>
+                <span>{{ formatTotal(cartSubtotal()) }}</span>
+              </div>
+              @if (cartTax() > 0) {
+                <div class="summary-row">
+                  <span>IVA (19%):</span>
+                  <span>{{ formatTotal(cartTax()) }}</span>
+                </div>
+              }
+              @if (cartDiscount() > 0) {
+                <div class="summary-row discount">
+                  <span>Descuento:</span>
+                  <span>-{{ formatTotal(cartDiscount()) }}</span>
+                </div>
+              }
+              @if (cartTip() > 0) {
+                <div class="summary-row">
+                  <span>Propina:</span>
+                  <span>{{ formatTotal(cartTip()) }}</span>
+                </div>
+              }
+              <div class="summary-row total">
+                <span>Total:</span>
+                <span>{{ formatTotal(cartTotal()) }}</span>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              class="btn btn-checkout"
+              (click)="checkout()"
+              [disabled]="isLoading()"
+            >
+              @if (isLoading()) {
+                <span class="spinner"></span> Procesando...
+              } @else {
+                Realizar Pedido
+              }
+            </button>
+
+            <a routerLink="/home" class="continue-shopping">← Continuar comprando</a>
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+</div>
+

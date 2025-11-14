@@ -1,0 +1,96 @@
+<div class="home-container">
+  <header class="header">
+    <div class="header-content">
+      <h1 class="logo">🍽️ RapiServ</h1>
+      <nav class="nav">
+        @if (getCurrentUser()) {
+          @if (isAdmin()) {
+            <a routerLink="/admin" class="nav-link">⚙️ Admin</a>
+          }
+          <a routerLink="/profile" class="nav-link">👤 {{ getCurrentUser()?.nombre }}</a>
+          <a routerLink="/cart" class="nav-link cart-link">
+            🛒 Carrito
+            @if (getCartItemCount() > 0) {
+              <span class="cart-badge">{{ getCartItemCount() }}</span>
+            }
+          </a>
+        } @else {
+          <a routerLink="/login" class="nav-link">Iniciar Sesión</a>
+          <a routerLink="/register" class="nav-link nav-link-register">Registrarse</a>
+        }
+      </nav>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <div class="filters-section">
+      <div class="search-bar">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/>
+          <path d="m21 21-4.35-4.35"/>
+        </svg>
+        <input
+          type="text"
+          placeholder="Buscar productos..."
+          (input)="searchTerm.set($any($event.target).value)"
+          class="search-input"
+        />
+      </div>
+
+      <div class="category-filters">
+        @for (category of categories(); track category) {
+          <button
+            type="button"
+            class="category-btn"
+            [class.active]="selectedCategory() === category"
+            (click)="selectCategory(category)"
+          >
+            {{ category }}
+          </button>
+        }
+      </div>
+    </div>
+
+    @if (loading()) {
+      <div class="loading-container">
+        <div class="spinner"></div>
+        <p>Cargando productos...</p>
+      </div>
+    } @else if (errorMessage()) {
+      <div class="error-container">
+        <p>{{ errorMessage() }}</p>
+        <button type="button" (click)="loadProducts()" class="btn btn-primary">Reintentar</button>
+      </div>
+    } @else if (getFilteredProducts().length === 0) {
+      <div class="empty-container">
+        <p>No se encontraron productos</p>
+      </div>
+    } @else {
+      <div class="products-grid">
+        @for (product of getFilteredProducts(); track product.id) {
+          <div class="product-card">
+            <div class="product-header">
+              <h3 class="product-name">{{ product.nombre }}</h3>
+              <span class="product-price">{{ formatPrice(product.precio) }}</span>
+            </div>
+            <p class="product-description">{{ product.descripcion }}</p>
+            <div class="product-footer">
+              <div class="product-category">
+                <span class="category-badge">{{ product.categoria }}</span>
+                <span class="subcategory-badge">{{ product.subcategoria }}</span>
+              </div>
+              <button
+                type="button"
+                class="btn btn-add-cart"
+                (click)="addToCart(product)"
+              >
+                🛒 Agregar
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </main>
+</div>
+

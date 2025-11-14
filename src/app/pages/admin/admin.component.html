@@ -1,0 +1,315 @@
+<div class="admin-container">
+  <header class="header">
+    <div class="header-content">
+      <h1 class="logo">🍽️ RapiServ - Panel de Administración</h1>
+      <nav class="nav">
+        <a routerLink="/home" class="nav-link">🏠 Inicio</a>
+        @if (getCurrentUser()) {
+          <a routerLink="/profile" class="nav-link">👤 {{ getCurrentUser()?.nombre }}</a>
+        }
+      </nav>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <div class="tabs-container">
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="activeTab() === 'products'"
+        (click)="switchTab('products')"
+      >
+        📦 Productos
+      </button>
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="activeTab() === 'orders'"
+        (click)="switchTab('orders')"
+      >
+        📋 Facturas/Órdenes
+      </button>
+    </div>
+
+    <!-- Tab de Productos -->
+    @if (activeTab() === 'products') {
+      <div class="products-section">
+        <div class="section-header">
+          <h2>Gestión de Productos</h2>
+          <button type="button" class="btn btn-primary" (click)="openProductForm()">
+            ➕ Agregar Producto
+          </button>
+        </div>
+
+        @if (loadingProducts()) {
+          <div class="loading-container">
+            <div class="spinner"></div>
+            <p>Cargando productos...</p>
+          </div>
+        } @else if (errorMessage()) {
+          <div class="error-container">
+            <p>{{ errorMessage() }}</p>
+            <button type="button" (click)="loadProducts()" class="btn btn-primary">Reintentar</button>
+          </div>
+        } @else if (products().length === 0) {
+          <div class="empty-container">
+            <p>No hay productos registrados</p>
+            <button type="button" (click)="openProductForm()" class="btn btn-primary">Agregar Primer Producto</button>
+          </div>
+        } @else {
+          <div class="products-table-container">
+            <table class="products-table">
+              <thead>
+                <tr>
+                  <th>Nombre</th>
+                  <th>Descripción</th>
+                  <th>Precio</th>
+                  <th>Categoría</th>
+                  <th>Subcategoría</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (product of products(); track product.id) {
+                  <tr>
+                    <td class="product-name">{{ product.nombre }}</td>
+                    <td class="product-description">{{ product.descripcion }}</td>
+                    <td class="product-price">{{ formatPrice(product.precio) }}</td>
+                    <td><span class="badge badge-category">{{ product.categoria }}</span></td>
+                    <td><span class="badge badge-subcategory">{{ product.subcategoria }}</span></td>
+                    <td class="actions-cell">
+                      <button
+                        type="button"
+                        class="btn btn-edit"
+                        (click)="openProductForm(product)"
+                        title="Editar"
+                      >
+                        ✏️
+                      </button>
+                      <button
+                        type="button"
+                        class="btn btn-delete"
+                        (click)="deleteProduct(product.id)"
+                        title="Eliminar"
+                      >
+                        🗑️
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+    }
+
+    <!-- Tab de Órdenes/Facturas -->
+    @if (activeTab() === 'orders') {
+      <div class="orders-section">
+        <div class="section-header">
+          <h2>Órdenes Pendientes y en Preparación</h2>
+          <button type="button" class="btn btn-secondary" (click)="loadOrders()">
+            🔄 Actualizar
+          </button>
+        </div>
+
+        @if (loadingOrders()) {
+          <div class="loading-container">
+            <div class="spinner"></div>
+            <p>Cargando órdenes...</p>
+          </div>
+        } @else if (errorMessageOrders()) {
+          <div class="error-container">
+            <p>{{ errorMessageOrders() }}</p>
+            <button type="button" (click)="loadOrders()" class="btn btn-primary">Reintentar</button>
+          </div>
+        } @else if (orders().length === 0) {
+          <div class="empty-container">
+            <p>No hay órdenes registradas</p>
+          </div>
+        } @else {
+          <div class="orders-grid">
+            @for (order of orders(); track order.id) {
+              <div class="order-card">
+                <div class="order-header">
+                  <div>
+                    <h3 class="order-id">Orden #{{ order.id }}</h3>
+                    <p class="order-date">{{ formatDate(order.fechaCreacion) }}</p>
+                  </div>
+                  <div class="order-statuses">
+                    <span class="status-badge" [class]="getStatusBadgeClass(order.estado)">
+                      {{ order.estado }}
+                    </span>
+                  </div>
+                </div>
+
+                <div class="order-details">
+                  <div class="order-info">
+                    <p><strong>Mesa:</strong> {{ order.mesa }}</p>
+                    <p><strong>Cliente:</strong> {{ order.cliente }}</p>
+                    <p><strong>Creado por:</strong> {{ order.creadoPor }}</p>
+                    <p><strong>Actualizado por:</strong> {{ order.actualizadoPor }}</p>
+                    <p><strong>Fecha actualización:</strong> {{ formatDate(order.fechaActualizacion) }}</p>
+                  </div>
+
+                  <div class="order-items">
+                    <h4>Productos:</h4>
+                    <ul>
+                      @for (producto of order.productos; track producto.id) {
+                        <li>
+                          {{ getProductName(producto) }} - 
+                          Cantidad: {{ producto.cantidad || 1 }} - 
+                          {{ formatPrice(getProductPrice(producto)) }}
+                        </li>
+                      }
+                    </ul>
+                  </div>
+
+                  <div class="order-summary">
+                    <div class="summary-row">
+                      <span>Subtotal:</span>
+                      <span>{{ formatNumber(order.subtotal) }}</span>
+                    </div>
+                    @if (order.impuesto > 0) {
+                      <div class="summary-row">
+                        <span>Impuesto:</span>
+                        <span>{{ formatNumber(order.impuesto) }}</span>
+                      </div>
+                    }
+                    @if (order.descuento > 0) {
+                      <div class="summary-row">
+                        <span>Descuento:</span>
+                        <span>{{ formatNumber(order.descuento) }}</span>
+                      </div>
+                    }
+                    @if (order.propina > 0) {
+                      <div class="summary-row">
+                        <span>Propina:</span>
+                        <span>{{ formatNumber(order.propina) }}</span>
+                      </div>
+                    }
+                    <div class="order-total">
+                      <strong>Total: {{ formatNumber(order.total) }}</strong>
+                    </div>
+                  </div>
+
+                  <div class="order-actions">
+                    @if (isPending(order)) {
+                      <button
+                        type="button"
+                        class="btn btn-action btn-preparing"
+                        (click)="updateOrderToPreparing(order)"
+                        [disabled]="loadingOrders()"
+                      >
+                        📦 Marcar como Alistando
+                      </button>
+                    }
+                    @if (isPreparing(order)) {
+                      <button
+                        type="button"
+                        class="btn btn-action btn-paid"
+                        (click)="updateOrderToPaid(order)"
+                        [disabled]="loadingOrders()"
+                      >
+                        📦 Marcar como Pedido Entregado
+                      </button>
+                    }
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    }
+  </main>
+
+  <!-- Modal de Formulario de Producto -->
+  @if (showProductForm()) {
+    <div class="modal-overlay" (click)="closeProductForm()">
+      <div class="modal-content" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h2>{{ editingProduct() ? 'Editar Producto' : 'Nuevo Producto' }}</h2>
+          <button type="button" class="btn-close" (click)="closeProductForm()">✕</button>
+        </div>
+
+        <form class="product-form" (ngSubmit)="saveProduct()">
+          <div class="form-group">
+            <label for="nombre">Nombre *</label>
+            <input
+              type="text"
+              id="nombre"
+              [(ngModel)]="productForm.nombre"
+              name="nombre"
+              required
+              class="form-input"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="descripcion">Descripción *</label>
+            <textarea
+              id="descripcion"
+              [(ngModel)]="productForm.descripcion"
+              name="descripcion"
+              required
+              rows="4"
+              class="form-input"
+            ></textarea>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="precio">Precio *</label>
+              <input
+                type="number"
+                id="precio"
+                [(ngModel)]="productForm.precio"
+                name="precio"
+                step="0.01"
+                min="0"
+                required
+                class="form-input"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="categoria">Categoría *</label>
+              <input
+                type="text"
+                id="categoria"
+                [(ngModel)]="productForm.categoria"
+                name="categoria"
+                required
+                class="form-input"
+              />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="subcategoria">Subcategoría *</label>
+            <input
+              type="text"
+              id="subcategoria"
+              [(ngModel)]="productForm.subcategoria"
+              name="subcategoria"
+              required
+              class="form-input"
+            />
+          </div>
+
+          <div class="form-actions">
+            <button type="button" class="btn btn-secondary" (click)="closeProductForm()">
+              Cancelar
+            </button>
+            <button type="submit" class="btn btn-primary" [disabled]="loadingProducts()">
+              {{ editingProduct() ? 'Actualizar' : 'Crear' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+</div>
+
